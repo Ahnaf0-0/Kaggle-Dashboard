@@ -25,13 +25,13 @@
       ]
     },
     "Hasnat": {
-      "job": "A:42",
-      "run": "A_no_balance_s42",
+      "job": "C:1",
+      "run": "C_class_balanced_s1",
       "finished": null,
       "pulled": false,
       "sessions": [
         {
-          "pushed": "2026-12-29T13:12:59+06:00",
+          "pushed": "2026-12-29T15:14:50+06:00",
           "resume": false
         }
       ]
