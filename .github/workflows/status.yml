@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5           # trainstat calls the official kaggle CLI
         with:
           python-version: "3.12"
-      - run: pip install -q kaggle==2.2.4
+      - run: pip install -q kaggle==2.2.4 six   # kaggle 2.2.4 imports six but does not declare it
       - run: ./target/release/trainstat check
         env:
           KAGGLE_JSON_AHNAF: ${{ secrets.AHNAF_KAGGLE }}
