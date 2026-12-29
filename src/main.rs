@@ -70,6 +70,14 @@ fn aware(v: &Value) -> Value {
         .unwrap_or_else(|| v.clone())
 }
 
+/// A naive timestamp written on a UTC machine (Kaggle).
+fn utc(v: &Value) -> Value {
+    v.as_str()
+        .and_then(|s| NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").ok())
+        .map(|n| json!(Utc.from_utc_datetime(&n).to_rfc3339_opts(Secs, false)))
+        .unwrap_or_else(|| v.clone())
+}
+
 fn tail_chars(s: &str, n: usize) -> String {
     let c: Vec<char> = s.chars().collect();
     c[c.len().saturating_sub(n)..].iter().collect()
@@ -95,6 +103,51 @@ fn jobs_view(cfg: &Cfg) -> Value {
         );
     }
     json!({ "jobs": out })
+}
+
+/// Every epoch of a run's results.csv: epoch, seconds, train loss, val top-1/top-5, val loss.
+fn epoch_rows(p: &Path) -> Vec<Value> {
+    let Ok(text) = fs::read_to_string(p) else { return vec![] };
+    let mut lines = text.lines();
+    let Some(head) = lines.next() else { return vec![] };
+    let hdr: Vec<&str> = head.split(',').map(str::trim).collect();
+    let num = |r: &[&str], name: &str| {
+        hdr.iter().position(|h| *h == name).and_then(|i| r.get(i)).and_then(|v| v.parse::<f64>().ok())
+    };
+    lines
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let r: Vec<&str> = l.split(',').map(str::trim).collect();
+            json!({"epoch": num(&r, "epoch").map(|e| e as i64), "time_s": num(&r, "time"),
+                   "train_loss": num(&r, "train/loss"), "top1": num(&r, "metrics/accuracy_top1"),
+                   "top5": num(&r, "metrics/accuracy_top5"), "val_loss": num(&r, "val/loss")})
+        })
+        .collect()
+}
+
+/// results/review_v2/runs/*: per-epoch history and final report (DONE.json) of every run on this PC.
+fn results_doc(cfg: &Cfg) -> Value {
+    let mut dirs: Vec<PathBuf> = fs::read_dir(cfg.runs()).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    dirs.sort();
+    let mut runs = Map::new();
+    for d in dirs {
+        let name = d.file_name().unwrap().to_string_lossy().into_owned();
+        let mut report = read_json(&d.join("DONE.json")).unwrap_or(Value::Null);
+        // runs trained on Kaggle use the runner's /tmp/arm_data (args.yaml exists from epoch 1, DONE.json only at the end)
+        let args = fs::read_to_string(d.join("args.yaml")).unwrap_or_default();
+        let kaggle = args.contains("/tmp/arm_data") || report["data"].as_str().is_some_and(|x| x.starts_with("/tmp/arm_data"));
+        if let Some(o) = report.as_object_mut() {
+            // Kaggle machines stamp `finished` in UTC
+            o.shift_remove("host");
+            o.shift_remove("data");
+            if let Some(f) = o.get("finished").cloned() {
+                o.insert("finished".into(), if kaggle { utc(&f) } else { aware(&f) });
+            }
+        }
+        runs.insert(name, json!({"where": if kaggle { "Kaggle" } else { "Lab PC" }, "report": report,
+                                 "epochs": epoch_rows(&d.join("results.csv"))}));
+    }
+    json!({"updated": now_local(), "runs": runs})
 }
 
 fn last_row(p: &Path) -> Value {
@@ -293,7 +346,33 @@ fn session_from_logs(kaggle: &str, config_dir: &Path, user: &str) -> Value {
         .last()
         .and_then(|s| Regex::new(r"^\s*(\d+)/(\d+)").unwrap().captures(s).map(|c| format!("{}/{}", &c[1], &c[2])));
     let tail: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    json!({"status": status, "last_epoch": epoch, "val_accuracy": last_f("val_accuracy"),
+    // the runner prints DONE.json; Ultralytics prints `all <top1> <top5>` after every epoch's validation
+    let report = Regex::new(r#"(?s)\{\s*"run": "[^"]*",\s*"arm":.*?"test_accuracy": [\d.eE+-]+\s*\}"#)
+        .unwrap()
+        .find_iter(&text)
+        .last()
+        .and_then(|m| serde_json::from_str::<Value>(m.as_str()).ok())
+        .map(|mut r| {
+            if let Some(o) = r.as_object_mut() {
+                o.shift_remove("host");
+                o.shift_remove("data");
+                if let Some(f) = o.get("finished").cloned() {
+                    o.insert("finished".into(), utc(&f)); // Kaggle machines run in UTC
+                }
+            }
+            r
+        });
+    let mut epochs: Vec<Value> = Regex::new(r"(?m)^\s*all\s+([\d.]+)\s+([\d.]+)\s*$")
+        .unwrap()
+        .captures_iter(&text)
+        .enumerate()
+        .map(|(i, c)| json!({"epoch": i + 1, "top1": c[1].parse::<f64>().ok(), "top5": c[2].parse::<f64>().ok()}))
+        .collect();
+    // the last `all` line can be the final best.pt validation, not an epoch
+    if let Some(n) = status.as_ref().and_then(|s| s["epochs_logged"].as_u64()) {
+        epochs.truncate(n as usize);
+    }
+    json!({"status": status, "report": report, "epochs": epochs, "last_epoch": epoch, "val_accuracy": last_f("val_accuracy"),
            "test_accuracy": last_f("test_accuracy"),
            "tail": if status.is_none() { tail_chars(&tail[tail.len().saturating_sub(3)..].join(" | "), 300) } else { String::new() }})
 }
@@ -317,6 +396,17 @@ fn ntfy_live(topic: &str) -> Value {
         if let Some(t) = ev["time"].as_i64().and_then(|t| DateTime::<Utc>::from_timestamp(t, 0)) {
             msg["at"] = json!(t.to_rfc3339_opts(Secs, false));
         }
+        let hist: Vec<Value> = out
+            .get(&member)
+            .filter(|prev| prev["run"] == msg["run"])
+            .and_then(|prev| prev["history"].as_array().cloned())
+            .unwrap_or_default();
+        let mut hist: Vec<Value> = hist.into_iter().filter(|h| h["epoch"] != msg["epoch"]).collect();
+        if msg["event"] == "epoch" && msg["epoch"].as_i64().unwrap_or(0) > 0 {
+            hist.push(json!({"epoch": msg["epoch"], "top1": msg["top1"], "val_loss": msg["val_loss"],
+                             "epoch_min": msg["epoch_min"], "at": msg["at"]}));
+        }
+        msg["history"] = json!(hist);
         out.insert(member, msg); // messages come oldest first, so the last one wins
     }
     Value::Object(out)
@@ -365,6 +455,7 @@ fn serve(cfg: Arc<Cfg>, port: u16, every: u64) {
             "/" | "/index.html" => (INDEX.to_string(), "text/html; charset=utf-8", 200),
             "/data/jobs.json" => (jobs_view(&cfg).to_string(), "application/json", 200),
             "/data/local.json" => (local_doc(&cfg).to_string(), "application/json", 200),
+            "/data/results.json" => (results_doc(&cfg).to_string(), "application/json", 200),
             "/data/kaggle.json" => match kaggle_state.lock().unwrap().clone() {
                 Some(v) => (v.to_string(), "application/json", 200),
                 None => ("{}".into(), "application/json", 404), // not polled yet
@@ -387,12 +478,13 @@ fn write_json(p: &Path, v: &Value) {
 fn publish(cfg: &Cfg, push: bool) {
     write_json(&cfg.data().join("jobs.json"), &jobs_view(cfg));
     write_json(&cfg.data().join("local.json"), &local_doc(cfg));
+    write_json(&cfg.data().join("results.json"), &results_doc(cfg));
     if !push {
         println!("wrote {}; not pushed", cfg.data().display());
         return;
     }
     let git = |args: &[&str]| Command::new("git").arg("-C").arg(&cfg.site.parent().unwrap()).args(args).output();
-    let _ = git(&["add", "site/data/jobs.json", "site/data/local.json"]);
+    let _ = git(&["add", "site/data/jobs.json", "site/data/local.json", "site/data/results.json"]);
     if git(&["diff", "--cached", "--quiet"]).map(|o| o.status.success()).unwrap_or(false) {
         println!("nothing changed");
         return;

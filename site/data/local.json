@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-29T15:15:01+06:00",
+  "updated": "2026-12-29T15:22:59+06:00",
   "local": {
     "training": [
       ".venv/bin/python -m src.train --arm B --seed 42"
     ],
     "queues": [
-      "order.pid (1150363)"
+      "order.pid (1583187)"
     ],
     "queue_alive": true,
     "log": [
@@ -21,7 +21,9 @@
       "── order.log",
       "[2026-12-29 13:55:33] waiting for pid 390720 (B:42) to finish",
       "[2026-12-29 14:22:04] old waiters run_review_order.sh + run_after_order.sh stopped by user request; seeds now before CV (run_review_order_v2.sh)",
-      "[2026-12-29 14:22:04] v2 order: waiting for pid 390720 (B:42) to finish"
+      "[2026-12-29 14:22:04] v2 order: waiting for pid 390720 (B:42) to finish",
+      "[2026-12-29 15:15:10] v2 stopped: C:1 moved to Kaggle (Hasnat), lab order is now v3 (B:42 -> B:1 -> CV -> fallback)",
+      "[2026-12-29 15:15:10] v3 order: waiting for pid 390720 (B:42) to finish"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
@@ -38,11 +40,11 @@
           "30"
         ],
         "batch": [
-          "104",
+          "722",
           "1027"
         ],
-        "eta_epoch": "11:52",
-        "updated": "2026-12-29T15:15:01+06:00"
+        "eta_epoch": "3:47",
+        "updated": "2026-12-29T15:22:58+06:00"
       }
     }
   }

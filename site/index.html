@@ -21,12 +21,19 @@ th{font-size:12px;color:var(--mute);font-weight:600}tr:last-child td{border:0}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--run)}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px;margin:0}
 code{font-size:12px}
+.run{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-top:10px}
+.run summary{cursor:pointer;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.run summary b{font-family:ui-monospace,monospace;font-size:13px}
+.run table{border:0;border-top:1px solid var(--line);border-radius:0}
+.run td,.run th{padding:5px 12px}.best td{font-weight:700}
+.spark{vertical-align:middle}
 </style></head><body><main>
 <h1>Training status</h1><div class="mute" id="meta">loading…</div>
 <h2>Summary</h2><div class="tiles" id="tiles"></div>
 <h2>Kaggle accounts</h2><div class="wrap"><table><thead><tr><th>Member</th><th>Job</th><th>Run</th><th>Kaggle state</th>
 <th>Progress</th><th>Since last push</th><th>Sessions</th><th>Next step</th></tr></thead><tbody id="kt"></tbody></table></div>
 <h2>Lab PC queue</h2><div id="loc"></div>
+<h2>Results</h2><div id="res"></div>
 </main><script>
 const STOP_H=11, $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const hm=h=>h==null?'–':`${Math.floor(h)}h ${String(Math.floor(h%1*60)).padStart(2,'0')}m`;
@@ -61,7 +68,7 @@ function progress(r){
   return '<span class="mute">–</span>';
 }
 async function load(){
-  const [J,K,L]=await Promise.all([get('jobs.json'),get('kaggle.json'),get('local.json')]);
+  const [J,K,L,RES]=await Promise.all([get('jobs.json'),get('kaggle.json'),get('local.json'),get('results.json')]);
   const kc=K&&K.checked, lc=L&&L.updated, stale=lc&&(Date.now()-new Date(lc))>30*6e4;
   $('meta').innerHTML=`Kaggle checked ${ago(kc)} · lab PC last reported ${ago(lc)}${stale?' <span class="warn">(lab PC is off or not reporting)</span>':''} · page refreshes every minute`;
   const rows=Object.entries((J&&J.jobs)||{}).map(([m,e])=>{
@@ -93,6 +100,50 @@ async function load(){
     <pre>${esc(loc.log.join('\n'))}</pre>`;
   else h='<p class="mute">No report from the lab PC yet.</p>';
   $('loc').innerHTML=h;
+  results(rows,RES,loc);
+}
+const OPEN=new Set();   // fold-outs the reader opened stay open across refreshes
+document.addEventListener('toggle',e=>{const r=e.target.dataset&&e.target.dataset.run;if(r)(e.target.open?OPEN.add(r):OPEN.delete(r))},true);
+const pc=x=>x==null?'–':(x*100).toFixed(1)+'%';
+function spark(v){
+  v=v.filter(x=>x!=null); if(v.length<2) return '';
+  const lo=Math.min(...v),hi=Math.max(...v),W=120,H=24,y=x=>H-2-(hi>lo?(x-lo)/(hi-lo):.5)*(H-4);
+  return `<svg class="spark" width="${W}" height="${H}"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${v.map((x,i)=>`${(i/(v.length-1)*(W-4)+2).toFixed(1)},${y(x).toFixed(1)}`).join(' ')}"/></svg>`;
+}
+function results(rows,RES,loc){
+  const R=(RES&&RES.runs)||{}, cards=[], seen=new Set();
+  rows.forEach(r=>{                           // Kaggle jobs: pulled folder > finished-session log > live ntfy epochs
+    const F=R[r.run], S=r.session||{}, Lh=(r.live&&r.live.history)||[];
+    seen.add(r.run);
+    const [ep,src]=F&&F.epochs.length?[F.epochs,'pulled to lab PC']:S.epochs&&S.epochs.length?[S.epochs,'Kaggle log']:Lh.length?[Lh,'live, every epoch']:[[],''];
+    const rep=(F&&F.report)||S.report||null;
+    cards.push({run:r.run,where:`Kaggle · ${r.member}`,state:rep?'finished':r.state,epochs:ep,rep,src});
+  });
+  Object.entries(R).forEach(([run,F])=>{if(seen.has(run))return;
+    const now=loc&&loc.current&&loc.current.run===run&&(loc.training||[]).length;
+    cards.push({run,where:F.where,state:F.report?'finished':now?'running':'stopped',epochs:F.epochs,rep:F.report,src:F.where==='Kaggle'?'pulled to lab PC':'lab PC'});});
+  cards.sort((a,b)=>a.run.localeCompare(b.run));
+  if(!cards.length){$('res').innerHTML='<p class="mute">No results yet.</p>';return}
+  const best=c=>c.epochs.reduce((b,e)=>e.top1!=null&&(!b||e.top1>b.top1)?e:b,null);
+  let h=`<div class="wrap"><table><thead><tr><th>Run</th><th>Where</th><th>Status</th><th>Epochs</th><th>Best val top-1 (epoch)</th>
+    <th>Final val acc</th><th>Final test acc</th><th>Val top-1 by epoch</th></tr></thead><tbody>`;
+  h+=cards.map(c=>{const b=best(c), R=c.rep||{};
+    return `<tr><td><code>${esc(c.run)}</code></td><td>${esc(c.where)}</td><td><span class="pill ${c.state==='finished'?'complete':esc(c.state)}">${esc(c.state)}</span></td>
+    <td>${R.epochs_run??(c.epochs.length||'–')}${R.max_epochs?' / '+R.max_epochs:''}</td>
+    <td>${R.best_val_top1!=null?pc(R.best_val_top1)+' (ep '+R.best_epoch+')':b?pc(b.top1)+' (ep '+b.epoch+')':'–'}</td>
+    <td>${pc(R.val_accuracy)}</td><td><b>${pc(R.test_accuracy)}</b></td><td class="running">${spark(c.epochs.map(e=>e.top1))}</td></tr>`}).join('');
+  h+='</tbody></table></div>';
+  h+=cards.map(c=>{const b=best(c), R=c.rep;
+    const head=R?`val ${pc(R.val_accuracy)} · test ${pc(R.test_accuracy)} · best epoch ${R.best_epoch} of ${R.epochs_run} · ${(R.wall_seconds_this_session/3600).toFixed(2)} h on ${esc(R.gpu)} · batch ${R.batch} · finished ${when(R.finished)}`
+      :c.epochs.length?`epoch ${c.epochs[c.epochs.length-1].epoch} so far · best val top-1 ${pc(b&&b.top1)}`:'no epoch finished yet';
+    const rowsH=c.epochs.map((e,i)=>{const mins=e.epoch_min??(e.time_s!=null?((e.time_s-(i?c.epochs[i-1].time_s:0))/60).toFixed(1):null);
+      return `<tr class="${b&&e.epoch===b.epoch?'best':''}"><td>${e.epoch}</td><td>${pc(e.top1)}</td><td>${pc(e.top5)}</td>
+        <td>${e.val_loss!=null?(+e.val_loss).toFixed(4):'–'}</td><td>${e.train_loss!=null?(+e.train_loss).toFixed(4):'–'}</td><td>${mins??'–'}</td></tr>`}).join('');
+    return `<details class="run" data-run="${esc(c.run)}" ${OPEN.has(c.run)?'open':''}><summary><b>${esc(c.run)}</b>
+      <span class="mute">${esc(c.where)}</span><span>${head}</span><span class="mute" style="font-size:11px">epochs from: ${esc(c.src||'–')}</span></summary>
+      ${c.epochs.length?`<div class="wrap"><table><thead><tr><th>Epoch</th><th>Val top-1</th><th>Val top-5</th><th>Val loss</th><th>Train loss</th><th>Min/epoch</th></tr></thead>
+      <tbody>${rowsH}</tbody></table></div>`:''}</details>`}).join('');
+  $('res').innerHTML=h;
 }
 load();setInterval(load,60000);
 </script></body></html>
