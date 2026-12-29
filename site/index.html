@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Training status</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1b;--mute:#6b6b66;--line:#e4e3de;
+--run:#1f7a4d;--q:#8a6d1a;--ok:#2459a8;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#20201e;--ink:#ecebe6;--mute:#9c9b95;--line:#33332f;
+--run:#5cc48d;--q:#d9b24c;--ok:#7aa7ec;--bad:#f0857c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:20px;margin:0}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:30px 0 10px}
+.mute{color:var(--mute)}.warn{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:600}tr:last-child td{border:0}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.running{color:var(--run)}.queued{color:var(--q)}.complete,.pulled{color:var(--ok)}.error,.cancel,.cancelled,.unknown,.no{color:var(--bad)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--run)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px;margin:0}
+code{font-size:12px}
+</style></head><body><main>
+<h1>Training status</h1><div class="mute" id="meta">loading…</div>
+<h2>Summary</h2><div class="tiles" id="tiles"></div>
+<h2>Kaggle accounts</h2><div class="wrap"><table><thead><tr><th>Member</th><th>Job</th><th>Run</th><th>Kaggle state</th>
+<th>Since last push</th><th>Sessions</th><th>Next step</th></tr></thead><tbody id="kt"></tbody></table></div>
+<h2>Lab PC queue</h2><div id="loc"></div>
+</main><script>
+const STOP_H=11, $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hm=h=>h==null?'–':`${Math.floor(h)}h ${String(Math.floor(h%1*60)).padStart(2,'0')}m`;
+const ago=t=>t?hm((Date.now()-new Date(t))/36e5)+' ago':'never';
+const when=t=>t?new Date(t).toLocaleString([], {dateStyle:'short',timeStyle:'short'}):'–';
+const get=async f=>{try{const r=await fetch(`data/${f}?t=${Date.now()}`);return r.ok?r.json():null}catch{return null}};
+function next(r,state,since){
+  if(r.pulled) return '<span class="mute">done, copied to the lab PC</span>';
+  if(state==='complete') return `<code>review_kaggle.py pull --member ${esc(r.member)}</code><br><span class="mute">then push --resume if not finished</span>`;
+  if(/error|cancel/.test(state)) return 'check the kernel log on Kaggle';
+  if(state==='running') return `<span class="mute">session stops within ~${hm(Math.max(0,STOP_H-since))}</span>`;
+  if(state==='queued') return '<span class="mute">waiting for a GPU</span>';
+  return '';
+}
+async function load(){
+  const [J,K,L]=await Promise.all([get('jobs.json'),get('kaggle.json'),get('local.json')]);
+  const kc=K&&K.checked, lc=L&&L.updated, stale=lc&&(Date.now()-new Date(lc))>30*6e4;
+  $('meta').innerHTML=`Kaggle checked ${ago(kc)} · lab PC last reported ${ago(lc)}${stale?' <span class="warn">(lab PC is off or not reporting)</span>':''} · page refreshes every minute`;
+  const rows=Object.entries((J&&J.jobs)||{}).map(([m,e])=>{
+    const k=(K&&K.members[m])||{state:'not checked'}, last=e.sessions.length?e.sessions[e.sessions.length-1].pushed:null;
+    return {member:m,...e,pulled:!!e.pulled,state:e.pulled?'pulled':k.state,raw:k.raw,last,since:last?(Date.now()-new Date(last))/36e5:null};
+  });
+  const c={};rows.forEach(r=>c[r.state]=(c[r.state]||0)+1);
+  const bad=rows.filter(r=>/error|cancel|unknown|no secret/.test(r.state)).length;
+  $('tiles').innerHTML=[['Running',c.running||0,'running'],['Queued',c.queued||0,'queued'],['Complete',c.complete||0,'complete'],
+    ['Error / cancelled',bad,'error'],['Pulled',c.pulled||0,'pulled'],
+    ['Lab PC',!L?'no data':stale?'not reporting':(L.local.training||[]).length?'training':L.local.queue_alive?'queue waiting':'idle',
+     !L||stale?'error':(L.local.training||[]).length?'running':L.local.queue_alive?'queued':'']]
+    .map(([k,v,cl])=>`<div class="tile"><span class="mute">${k}</span><b class="${cl}">${v}</b></div>`).join('');
+  $('kt').innerHTML=rows.map(r=>`<tr><td>${esc(r.member)}</td><td>${esc(r.job)}</td><td><code>${esc(r.run)}</code></td>
+    <td><span class="pill ${esc(r.state.split(' ')[0])}">${esc(r.state)}</span>${r.raw?`<div class="mute" style="font-size:11px">${esc(r.raw)}</div>`:''}</td>
+    <td>${hm(r.since)}<div class="mute" style="font-size:11px">${when(r.last)}</div></td><td>${r.sessions.length}</td><td>${next(r,r.state,r.since)}</td></tr>`).join('');
+  let h='';
+  const loc=L&&L.local, cur=loc&&loc.current;
+  if(cur){const lv=cur.live||{}, ep=lv.epoch, pct=ep?((+ep[0]-1)/+ep[1]*100):0;
+    h+=`<div class="tiles"><div class="tile"><span class="mute">Current run</span><b style="font-size:16px">${esc(cur.run)}</b>${cur.done?'<span class="complete">DONE</span>':''}</div>
+    <div class="tile"><span class="mute">Epoch</span><b>${ep?esc(ep[0]+' / '+ep[1]):'–'}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="tile"><span class="mute">Batch · epoch ETA</span><b style="font-size:16px">${lv.batch?esc(lv.batch.join('/')):'–'} · ${esc(lv.eta_epoch||'–')}</b>
+    <span class="mute" style="font-size:11px">log written ${esc(when(lv.updated))}</span></div>
+    <div class="tile"><span class="mute">Last val top-1 (best)</span><b>${cur.csv&&cur.csv.top1?(+cur.csv.top1).toFixed(4):'–'}</b>
+    <span class="mute">${cur.csv?'epoch '+cur.csv.epoch+' · best '+cur.csv.best_top1.toFixed(4):'no epoch finished yet'}</span></div></div>`;}
+  if(loc) h+=`<p class="mute">Training: ${(loc.training||[]).map(t=>'<code>'+esc(t)+'</code>').join(', ')||'none'} · queues alive: ${esc((loc.queues||[]).join(', ')||'none')}</p>
+    <pre>${esc(loc.log.join('\n'))}</pre>`;
+  else h='<p class="mute">No report from the lab PC yet.</p>';
+  $('loc').innerHTML=h;
+}
+load();setInterval(load,60000);
+</script></body></html>

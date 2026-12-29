@@ -1,0 +1,13 @@
+[package]
+name = "trainstat"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+chrono = "0.4"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+tiny_http = "0.12"
+
+[profile.release]
+strip = true

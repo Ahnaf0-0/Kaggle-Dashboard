@@ -1,0 +1,44 @@
+name: kaggle-status
+on:
+  schedule:
+    - cron: "*/15 * * * *"     # GitHub may run this a few minutes late
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: status
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2          # Rust is preinstalled on ubuntu-latest
+      - run: cargo build --release --locked
+      - uses: actions/setup-python@v5           # trainstat calls the official kaggle CLI
+        with:
+          python-version: "3.12"
+      - run: pip install -q kaggle==2.2.4
+      - run: ./target/release/trainstat check
+        env:
+          KAGGLE_JSON_AHNAF: ${{ secrets.KAGGLE_JSON_AHNAF }}
+          KAGGLE_JSON_ASHIQ: ${{ secrets.KAGGLE_JSON_ASHIQ }}
+          KAGGLE_JSON_HASNAT: ${{ secrets.KAGGLE_JSON_HASNAT }}
+          KAGGLE_JSON_NILOY: ${{ secrets.KAGGLE_JSON_NILOY }}
+          KAGGLE_JSON_ORKO: ${{ secrets.KAGGLE_JSON_ORKO }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
