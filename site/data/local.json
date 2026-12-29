@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-29T13:58:21+06:00",
+  "updated": "2026-12-29T14:23:12+06:00",
   "local": {
     "training": [
       ".venv/bin/python -m src.train --arm B --seed 42"
     ],
     "queues": [
-      "order.pid (980237)"
+      "order.pid (1150363)"
     ],
     "queue_alive": true,
     "log": [
@@ -15,29 +15,34 @@
       "── cv_queue.log",
       "[2026-12-29 13:53:54] waiting for the seed queue (pid 390715) to finish",
       "[2026-12-29 13:55:24] stopped; restarted after B:42 via order.log",
+      "── after_order.log",
+      "[2026-12-29 14:14:32] waiting for review order script (pid 980237) to finish",
+      "[2026-12-29 14:22:04] stopped; replaced by run_review_order_v2.sh (see order.log)",
       "── order.log",
-      "[2026-12-29 13:55:33] waiting for pid 390720 (B:42) to finish"
+      "[2026-12-29 13:55:33] waiting for pid 390720 (B:42) to finish",
+      "[2026-12-29 14:22:04] old waiters run_review_order.sh + run_after_order.sh stopped by user request; seeds now before CV (run_review_order_v2.sh)",
+      "[2026-12-29 14:22:04] v2 order: waiting for pid 390720 (B:42) to finish"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
       "done": false,
       "csv": {
-        "epoch": 3,
-        "top1": "0.83075",
-        "val_loss": "0.49262",
-        "best_top1": 0.83075
+        "epoch": 5,
+        "top1": "0.83774",
+        "val_loss": "0.51578",
+        "best_top1": 0.83774
       },
       "live": {
         "epoch": [
-          "4",
+          "6",
           "30"
         ],
         "batch": [
-          "622",
+          "162",
           "1027"
         ],
-        "eta_epoch": "15:10",
-        "updated": "2026-12-29T13:58:19+06:00"
+        "eta_epoch": "12:28",
+        "updated": "2026-12-29T14:23:11+06:00"
       }
     }
   }
