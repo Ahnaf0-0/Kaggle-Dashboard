@@ -11,7 +11,7 @@ Public status page for the skin-lesion review training jobs.
 Build: `cargo build --release` (binary: `target/release/trainstat`).
 
 - `.github/workflows/status.yml` runs every 15 min (and on every push): `trainstat check` asks Kaggle for each
-  member's kernel state using the `KAGGLE_JSON_<MEMBER>` secrets, then the `site/` folder is deployed to GitHub Pages.
+  member's kernel state using the `<MEMBER>_KAGGLE` secrets (passed to trainstat as `KAGGLE_JSON_<MEMBER>`), then the `site/` folder is deployed to GitHub Pages.
 - `site/data/jobs.json` and `site/data/local.json` are pushed by the lab PC
   (`trainstat publish`). When the lab PC is off they stay at their last values.
 

@@ -31,11 +31,11 @@ jobs:
       - run: pip install -q kaggle==2.2.4
       - run: ./target/release/trainstat check
         env:
-          KAGGLE_JSON_AHNAF: ${{ secrets.KAGGLE_JSON_AHNAF }}
-          KAGGLE_JSON_ASHIQ: ${{ secrets.KAGGLE_JSON_ASHIQ }}
-          KAGGLE_JSON_HASNAT: ${{ secrets.KAGGLE_JSON_HASNAT }}
-          KAGGLE_JSON_NILOY: ${{ secrets.KAGGLE_JSON_NILOY }}
-          KAGGLE_JSON_ORKO: ${{ secrets.KAGGLE_JSON_ORKO }}
+          KAGGLE_JSON_AHNAF: ${{ secrets.AHNAF_KAGGLE }}
+          KAGGLE_JSON_ASHIQ: ${{ secrets.ASHIQ_KAGGLE }}
+          KAGGLE_JSON_HASNAT: ${{ secrets.HASNAT_KAGGLE }}
+          KAGGLE_JSON_NILOY: ${{ secrets.NILOY_KAGGLE }}
+          KAGGLE_JSON_ORKO: ${{ secrets.ORKO_KAGGLE }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
