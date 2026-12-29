@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T14:45:01+06:00",
+  "updated": "2026-12-29T15:00:01+06:00",
   "local": {
     "training": [
       ".venv/bin/python -m src.train --arm B --seed 42"
@@ -27,22 +27,22 @@
       "run": "B_aug_balanced_s42",
       "done": false,
       "csv": {
-        "epoch": 6,
-        "top1": "0.84823",
-        "val_loss": "0.48731",
-        "best_top1": 0.84823
+        "epoch": 7,
+        "top1": "0.85422",
+        "val_loss": "0.54097",
+        "best_top1": 0.85422
       },
       "live": {
         "epoch": [
-          "7",
+          "8",
           "30"
         ],
         "batch": [
-          "839",
+          "1020",
           "1027"
         ],
-        "eta_epoch": "2:16",
-        "updated": "2026-12-29T14:45:00+06:00"
+        "eta_epoch": "5",
+        "updated": "2026-12-29T15:00:01+06:00"
       }
     }
   }
