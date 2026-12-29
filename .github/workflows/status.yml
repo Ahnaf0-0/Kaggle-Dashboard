@@ -36,6 +36,7 @@ jobs:
           KAGGLE_JSON_HASNAT: ${{ secrets.HASNAT_KAGGLE }}
           KAGGLE_JSON_NILOY: ${{ secrets.NILOY_KAGGLE }}
           KAGGLE_JSON_ORKO: ${{ secrets.ORKO_KAGGLE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # per-epoch progress posted by the Kaggle runners
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -209,17 +209,31 @@ fn local_doc(cfg: &Cfg) -> Value {
 
 fn run_timeout(mut cmd: Command, secs: u64) -> io::Result<Output> {
     let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    // drain both pipes while waiting, or a large output (kernel logs) blocks the child forever
+    let drain = |r: Option<Box<dyn Read + Send>>| {
+        thread::spawn(move || {
+            let mut buf = Vec::new();
+            if let Some(mut r) = r {
+                let _ = r.read_to_end(&mut buf);
+            }
+            buf
+        })
+    };
+    let out = drain(child.stdout.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
+    let err = drain(child.stderr.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
     let t0 = Instant::now();
-    loop {
-        if child.try_wait()?.is_some() {
-            return child.wait_with_output();
+    let status = loop {
+        if let Some(st) = child.try_wait()? {
+            break st;
         }
         if t0.elapsed().as_secs() > secs {
             let _ = child.kill();
+            let _ = child.wait();
             return Err(io::Error::new(io::ErrorKind::TimedOut, "timed out"));
         }
         thread::sleep(Duration::from_millis(200));
-    }
+    };
+    Ok(Output { status, stdout: out.join().unwrap_or_default(), stderr: err.join().unwrap_or_default() })
 }
 
 /// State of <user>/skin-review-v2, using the kaggle.json in `config_dir`.
@@ -239,11 +253,79 @@ fn kernel_state(kaggle: &str, config_dir: &Path) -> Value {
                 .replace(&user, "<user>");
             // e.g. `<user>/skin-review-v2 has status "KernelWorkerStatus.RUNNING"`; anything else is shown as-is
             match Regex::new(r#"has status "(?:\w+\.)?(\w+)""#).unwrap().captures(&text) {
-                Some(c) => json!({"state": c[1].to_lowercase(), "raw": ""}),
+                Some(c) => {
+                    let state = c[1].to_lowercase();
+                    let mut v = json!({"state": state, "raw": ""});
+                    if state == "complete" || state == "error" {
+                        v["session"] = session_from_logs(kaggle, config_dir, &user);
+                    }
+                    v
+                }
                 None => json!({"state": "unknown", "raw": tail_chars(text.trim(), 200)}),
             }
         }
     }
+}
+
+/// Summary of a finished Kaggle session from `kaggle kernels logs` (only available once a session ends).
+fn session_from_logs(kaggle: &str, config_dir: &Path, user: &str) -> Value {
+    let mut cmd = Command::new(kaggle);
+    cmd.args(["kernels", "logs", &format!("{user}/{SLUG}")]).env("KAGGLE_CONFIG_DIR", config_dir);
+    let Ok(o) = run_timeout(cmd, 180) else { return Value::Null };
+    let out = String::from_utf8_lossy(&o.stdout);
+    let Some(start) = out.find('[') else { return Value::Null };
+    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&out[start..]) else { return Value::Null };
+    let text: String = items.iter().filter_map(|i| i["data"].as_str()).collect::<String>().replace(user, "<user>");
+    let last_f = |key: &str| {
+        Regex::new(&format!(r#""{key}": ([\d.]+)"#)).unwrap().captures_iter(&text).last().and_then(|c| c[1].parse::<f64>().ok())
+    };
+    // runner's final line: {"run": ..., "done": ..., "epochs_logged": N}
+    let status = Regex::new(r#"\{"run": "[^"]*", "rc": .*?"epochs_logged": \d+\}"#)
+        .unwrap()
+        .find_iter(&text)
+        .last()
+        .and_then(|m| serde_json::from_str::<Value>(m.as_str()).ok());
+    let has_count = Regex::new(r"^\s*\d+/\d+\s").unwrap();
+    let epoch = Regex::new(r"[\r\n]|\x1b\[K")
+        .unwrap()
+        .split(&text)
+        .filter(|s| has_count.is_match(s))
+        .last()
+        .and_then(|s| Regex::new(r"^\s*(\d+)/(\d+)").unwrap().captures(s).map(|c| format!("{}/{}", &c[1], &c[2])));
+    let tail: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    json!({"status": status, "last_epoch": epoch, "val_accuracy": last_f("val_accuracy"),
+           "test_accuracy": last_f("test_accuracy"),
+           "tail": if status.is_none() { tail_chars(&tail[tail.len().saturating_sub(3)..].join(" | "), 300) } else { String::new() }})
+}
+
+/// Latest per-epoch progress each Kaggle runner posted to ntfy.sh/<topic> (ntfy keeps 12 h), keyed by member.
+fn ntfy_live(topic: &str) -> Value {
+    if topic.is_empty() {
+        return json!({});
+    }
+    let mut cmd = Command::new("curl");
+    cmd.args(["-sf", "--max-time", "30", &format!("https://ntfy.sh/{topic}/json?poll=1&since=12h")]);
+    let Ok(o) = run_timeout(cmd, 40) else { return json!({}) };
+    let mut out = Map::new();
+    for line in String::from_utf8_lossy(&o.stdout).lines() {
+        let Ok(ev) = serde_json::from_str::<Value>(line) else { continue };
+        if ev["event"] != "message" {
+            continue;
+        }
+        let Some(Ok(mut msg)) = ev["message"].as_str().map(serde_json::from_str::<Value>) else { continue };
+        let Some(member) = msg["member"].as_str().map(String::from) else { continue };
+        if let Some(t) = ev["time"].as_i64().and_then(|t| DateTime::<Utc>::from_timestamp(t, 0)) {
+            msg["at"] = json!(t.to_rfc3339_opts(Secs, false));
+        }
+        out.insert(member, msg); // messages come oldest first, so the last one wins
+    }
+    Value::Object(out)
+}
+
+fn ntfy_topic(cfg: &Cfg) -> String {
+    env::var("NTFY_TOPIC").ok().filter(|t| !t.trim().is_empty()).unwrap_or_else(|| {
+        fs::read_to_string(cfg.review().join("kaggle/ntfy_topic.txt")).unwrap_or_default()
+    }).trim().to_string()
 }
 
 /// Check every member in parallel; `state_of` returns one member's state.
@@ -269,7 +351,8 @@ fn serve(cfg: Arc<Cfg>, port: u16, every: u64) {
             let home = PathBuf::from(env::var("KAGGLE_ACCOUNTS").unwrap_or_else(|_| {
                 format!("{}/.kaggle", env::var("HOME").unwrap_or_default())
             }));
-            let v = check_all(members(&jobs_view(&cfg)), |m| kernel_state(&cfg.kaggle, &home.join(m)));
+            let mut v = check_all(members(&jobs_view(&cfg)), |m| kernel_state(&cfg.kaggle, &home.join(m)));
+            v["live"] = ntfy_live(&ntfy_topic(&cfg));
             *st.lock().unwrap() = Some(v);
             thread::sleep(Duration::from_secs(every));
         });
@@ -326,7 +409,7 @@ fn publish(cfg: &Cfg, push: bool) {
 /// GitHub Actions: secrets KAGGLE_JSON_<MEMBER> hold each member's kaggle.json text.
 fn check(cfg: &Cfg) {
     let jobs = read_json(&cfg.data().join("jobs.json")).expect("site/data/jobs.json missing");
-    let v = check_all(members(&jobs), |m| {
+    let mut v = check_all(members(&jobs), |m| {
         let var = format!("KAGGLE_JSON_{}", m.to_uppercase());
         let cred = env::var(&var).unwrap_or_default();
         if cred.trim().is_empty() {
@@ -343,6 +426,7 @@ fn check(cfg: &Cfg) {
         let _ = fs::remove_dir_all(&dir);
         st
     });
+    v["live"] = ntfy_live(&ntfy_topic(cfg));
     write_json(&cfg.data().join("kaggle.json"), &v);
     let summary: Vec<String> = v["members"]
         .as_object()

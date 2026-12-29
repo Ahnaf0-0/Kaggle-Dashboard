@@ -25,7 +25,7 @@ code{font-size:12px}
 <h1>Training status</h1><div class="mute" id="meta">loading…</div>
 <h2>Summary</h2><div class="tiles" id="tiles"></div>
 <h2>Kaggle accounts</h2><div class="wrap"><table><thead><tr><th>Member</th><th>Job</th><th>Run</th><th>Kaggle state</th>
-<th>Since last push</th><th>Sessions</th><th>Next step</th></tr></thead><tbody id="kt"></tbody></table></div>
+<th>Progress</th><th>Since last push</th><th>Sessions</th><th>Next step</th></tr></thead><tbody id="kt"></tbody></table></div>
 <h2>Lab PC queue</h2><div id="loc"></div>
 </main><script>
 const STOP_H=11, $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -35,11 +35,30 @@ const when=t=>t?new Date(t).toLocaleString([], {dateStyle:'short',timeStyle:'sho
 const get=async f=>{try{const r=await fetch(`data/${f}?t=${Date.now()}`);return r.ok?r.json():null}catch{return null}};
 function next(r,state,since){
   if(r.pulled) return '<span class="mute">done, copied to the lab PC</span>';
-  if(state==='complete') return `<code>review_kaggle.py pull --member ${esc(r.member)}</code><br><span class="mute">then push --resume if not finished</span>`;
+  const fin=r.session&&r.session.status;
+  if(state==='complete'&&fin&&!fin.done) return `<code>pull --member ${esc(r.member)}</code><br>then <code>push --member ${esc(r.member)} --job ${esc(r.job)} --resume</code>`;
+  if(state==='complete') return `<code>review_kaggle.py pull --member ${esc(r.member)}</code>`;
   if(/error|cancel/.test(state)) return 'check the kernel log on Kaggle';
   if(state==='running') return `<span class="mute">session stops within ~${hm(Math.max(0,STOP_H-since))}</span>`;
   if(state==='queued') return '<span class="mute">waiting for a GPU</span>';
   return '';
+}
+const f3=x=>x==null?'–':(+x).toFixed(3);
+function progress(r){
+  const L=r.live, S=r.session;
+  if(r.state==='running'||r.state==='queued'){
+    if(!L) return `<span class="mute">${r.state==='running'?'no live data (session pushed before progress reporting)':'–'}</span>`;
+    if(L.event!=='epoch'||!L.epoch) return `<span class="mute">setting up · ${esc(L.gpu||'')} · ${ago(L.at)}</span>`;
+    const pct=L.epoch/L.epochs*100;
+    return `<b>epoch ${L.epoch} / ${L.epochs}</b> <span class="mute">· ${L.epoch_min??'–'} min/epoch</span>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <span class="mute" style="font-size:11px">val ${f3(L.top1)} (best ${f3(L.best_top1)}) · ${ago(L.at)}</span>`;
+  }
+  if(S&&S.status){const t=S.status;
+    return `<b>${t.epochs_logged} epochs</b> · <span class="${t.done?'complete':'queued'}">${t.done?'finished':'not finished'}</span>
+      <div class="mute" style="font-size:11px">val ${f3(S.val_accuracy)} · test ${f3(S.test_accuracy)} · ${t.hours_this_session} h on ${t.gpus}×${esc(t.gpu)}</div>`;}
+  if(S) return `<span class="error" style="font-size:11px">${esc(S.tail||'no summary in log')}</span>`;
+  return '<span class="mute">–</span>';
 }
 async function load(){
   const [J,K,L]=await Promise.all([get('jobs.json'),get('kaggle.json'),get('local.json')]);
@@ -47,7 +66,9 @@ async function load(){
   $('meta').innerHTML=`Kaggle checked ${ago(kc)} · lab PC last reported ${ago(lc)}${stale?' <span class="warn">(lab PC is off or not reporting)</span>':''} · page refreshes every minute`;
   const rows=Object.entries((J&&J.jobs)||{}).map(([m,e])=>{
     const k=(K&&K.members[m])||{state:'not checked'}, last=e.sessions.length?e.sessions[e.sessions.length-1].pushed:null;
-    return {member:m,...e,pulled:!!e.pulled,state:e.pulled?'pulled':k.state,raw:k.raw,last,since:last?(Date.now()-new Date(last))/36e5:null};
+    let live=K&&K.live&&K.live[m];
+    if(live&&(live.run!==e.run||(last&&new Date(live.at)<new Date(last)))) live=null;   // from an older job/session
+    return {member:m,...e,pulled:!!e.pulled,state:e.pulled?'pulled':k.state,raw:k.raw,session:k.session,live,last,since:last?(Date.now()-new Date(last))/36e5:null};
   });
   const c={};rows.forEach(r=>c[r.state]=(c[r.state]||0)+1);
   const bad=rows.filter(r=>/error|cancel|unknown|no secret/.test(r.state)).length;
@@ -58,7 +79,7 @@ async function load(){
     .map(([k,v,cl])=>`<div class="tile"><span class="mute">${k}</span><b class="${cl}">${v}</b></div>`).join('');
   $('kt').innerHTML=rows.map(r=>`<tr><td>${esc(r.member)}</td><td>${esc(r.job)}</td><td><code>${esc(r.run)}</code></td>
     <td><span class="pill ${esc(r.state.split(' ')[0])}">${esc(r.state)}</span>${r.raw?`<div class="mute" style="font-size:11px">${esc(r.raw)}</div>`:''}</td>
-    <td>${hm(r.since)}<div class="mute" style="font-size:11px">${when(r.last)}</div></td><td>${r.sessions.length}</td><td>${next(r,r.state,r.since)}</td></tr>`).join('');
+    <td>${progress(r)}</td><td>${hm(r.since)}<div class="mute" style="font-size:11px">${when(r.last)}</div></td><td>${r.sessions.length}</td><td>${next(r,r.state,r.since)}</td></tr>`).join('');
   let h='';
   const loc=L&&L.local, cur=loc&&loc.current;
   if(cur){const lv=cur.live||{}, ep=lv.epoch, pct=ep?((+ep[0]-1)/+ep[1]*100):0;
