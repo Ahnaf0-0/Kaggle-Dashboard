@@ -237,8 +237,9 @@ fn kernel_state(kaggle: &str, config_dir: &Path) -> Value {
         Ok(o) => {
             let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
                 .replace(&user, "<user>");
-            match Regex::new(r"(queued|running|complete|error|cancel\w*)").unwrap().captures(&text.to_lowercase()) {
-                Some(c) => json!({"state": &c[1], "raw": ""}),
+            // e.g. `<user>/skin-review-v2 has status "KernelWorkerStatus.RUNNING"`; anything else is shown as-is
+            match Regex::new(r#"has status "(?:\w+\.)?(\w+)""#).unwrap().captures(&text) {
+                Some(c) => json!({"state": c[1].to_lowercase(), "raw": ""}),
                 None => json!({"state": "unknown", "raw": tail_chars(text.trim(), 200)}),
             }
         }
