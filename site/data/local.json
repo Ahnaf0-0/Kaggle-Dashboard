@@ -1,13 +1,12 @@
 {
-  "updated": "2026-12-30T14:00:01+06:00",
+  "updated": "2026-12-30T14:15:01+06:00",
   "local": {
     "training": [
-      ".venv/bin/python -m src.train --arm B --seed 42",
-      "/bin/bash -c source /home/aiub/.claude/shell-snapshots/snapshot-bash-1798609122955-h7wuxj.sh 2>/dev/null || true && \\builtin shopt -u extglob failglob 2>/dev/null || true && { \\builtin unalias -- 'which'; \\builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && { 'eval' 'case \":${LD_LIBRARY_PATH:-/}:\" in *[:\\;[:cntrl:]][!/]*) __cc_lib_rest=\"${LD_LIBRARY_PATH}:\"; __cc_lib_kept=; __cc_lib_drop=; while :; do case \"$__cc_lib_rest\" in '\"'\"''\"'\"') break;; esac; __cc_lib_size=${#__cc_lib_rest}; __cc_lib_entry=\"${__cc_lib_rest%%[:;[:cntrl:]]*}\"; __cc_lib_rest=\"${__cc_lib_rest#\"$__cc_lib_entry\"?}\"; case $((${#__cc_lib_rest} < __cc_lib_size)) in 0*) __cc_lib_drop=1; break;; esac; case \"$__cc_lib_entry\" in /*|'\"'\"'$ORIGIN'\"'\"'|'\"'\"'$ORIGIN/'\"'\"'*|'\"'\"'${ORIGIN}'\"'\"'|'\"'\"'${ORIGIN}/'\"'\"'*) __cc_lib_kept=\"${__cc_lib_kept:+${__cc_lib_kept}:}$__cc_lib_entry\";; *) __cc_lib_drop=1;; esac; done; case \"$__cc_lib_drop\" in '\"'\"''\"'\"') ;; *) ( LD_LIBRARY_PATH= ) 2>/dev/null && LD_LIBRARY_PATH=\"${__cc_lib_kept:-/dev/null/none}\";; esac; unset -v __cc_lib_rest __cc_lib_kept __cc_lib_entry __cc_lib_size __cc_lib_drop;; esac' 2>/dev/null || :; } && eval 'sed -i '\"'\"'s/pgrep -f src.train >\\/dev\\/null \\&\\& echo/pgrep -f [s]rc.train >\\/dev\\/null \\&\\& echo/'\"'\"' scripts/spark_cv_split.sh && grep -n \"rc.train\" scripts/spark_cv_split.sh && bash -n scripts/spark_cv_split.sh && LOGS=results/review_v2/logs && nohup setsid scripts/run_cv_queue.sh A:4 C:4 >> $LOGS/cv_queue.log 2>&1 < /dev/null & sleep 3; tail -2 /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/logs/cv_queue.log' && pwd -P >| /tmp/claude-ff5a-cwd"
+      ".venv/bin/python -m src.train --arm B --seed 42"
     ],
     "queues": [
       "queue.pid (128192)",
-      "cv_queue.pid (154957)"
+      "cv_queue.pid (575586)"
     ],
     "queue_alive": true,
     "log": [
@@ -28,28 +27,30 @@
       "── cv_queue.log",
       "[2026-12-29 13:53:54] waiting for the seed queue (pid 390715) to finish",
       "[2026-12-29 13:55:24] stopped; restarted after B:42 via order.log",
-      "[2026-12-30 11:58:16] waiting for the seed queue (pid 128192) to finish"
+      "[2026-12-30 11:58:16] waiting for the seed queue (pid 128192) to finish",
+      "[2026-12-30 14:12:40] A:4 moved to Kaggle (Niloy); local CV queue is now C:4 only",
+      "[2026-12-30 14:12:40] waiting for the seed queue (pid 128192) to finish"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
       "done": false,
       "csv": {
-        "epoch": 18,
-        "top1": "0.8652",
-        "val_loss": "0.64474",
+        "epoch": 19,
+        "top1": "0.8642",
+        "val_loss": "0.58379",
         "best_top1": 0.8652
       },
       "live": {
         "epoch": [
-          "19",
+          "20",
           "30"
         ],
         "batch": [
-          "941",
+          "1014",
           "1027"
         ],
-        "eta_epoch": "1:02",
-        "updated": "2026-12-30T14:00:01+06:00"
+        "eta_epoch": "9",
+        "updated": "2026-12-30T14:15:00+06:00"
       }
     }
   }
