@@ -1,12 +1,11 @@
 {
-  "updated": "2026-12-30T15:15:01+06:00",
+  "updated": "2026-12-30T15:30:01+06:00",
   "local": {
     "training": [
       ".venv/bin/python -m src.train --arm B --seed 42"
     ],
     "queues": [
-      "queue.pid (128192)",
-      "cv_queue.pid (575586)"
+      "queue.pid (128192)"
     ],
     "queue_alive": true,
     "log": [
@@ -29,28 +28,29 @@
       "[2026-12-29 13:55:24] stopped; restarted after B:42 via order.log",
       "[2026-12-30 11:58:16] waiting for the seed queue (pid 128192) to finish",
       "[2026-12-30 14:12:40] A:4 moved to Kaggle (Niloy); local CV queue is now C:4 only",
-      "[2026-12-30 14:12:40] waiting for the seed queue (pid 128192) to finish"
+      "[2026-12-30 14:12:40] waiting for the seed queue (pid 128192) to finish",
+      "[2026-12-30 15:26:25] C:4 moved to Kaggle (Orko); local CV queue stopped (PC off after 16:00)"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
       "done": false,
       "csv": {
-        "epoch": 24,
-        "top1": "0.86321",
-        "val_loss": "0.63424",
-        "best_top1": 0.8672
+        "epoch": 25,
+        "top1": "0.8682",
+        "val_loss": "0.61862",
+        "best_top1": 0.8682
       },
       "live": {
         "epoch": [
-          "25",
+          "26",
           "30"
         ],
         "batch": [
-          "777",
+          "852",
           "1027"
         ],
-        "eta_epoch": "5:12",
-        "updated": "2026-12-30T15:15:01+06:00"
+        "eta_epoch": "3:36",
+        "updated": "2026-12-30T15:30:01+06:00"
       }
     }
   }
