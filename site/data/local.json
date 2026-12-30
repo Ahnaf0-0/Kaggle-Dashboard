@@ -1,26 +1,34 @@
 {
-  "updated": "2026-12-30T11:45:01+06:00",
+  "updated": "2026-12-30T12:00:01+06:00",
   "local": {
-    "training": [],
-    "queues": [],
-    "queue_alive": false,
+    "training": [
+      ".venv/bin/python -m src.train --arm B --seed 42",
+      "/bin/bash -c source /home/aiub/.claude/shell-snapshots/snapshot-bash-1798609122955-h7wuxj.sh 2>/dev/null || true && \\builtin shopt -u extglob failglob 2>/dev/null || true && { \\builtin unalias -- 'which'; \\builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && { 'eval' 'case \":${LD_LIBRARY_PATH:-/}:\" in *[:\\;[:cntrl:]][!/]*) __cc_lib_rest=\"${LD_LIBRARY_PATH}:\"; __cc_lib_kept=; __cc_lib_drop=; while :; do case \"$__cc_lib_rest\" in '\"'\"''\"'\"') break;; esac; __cc_lib_size=${#__cc_lib_rest}; __cc_lib_entry=\"${__cc_lib_rest%%[:;[:cntrl:]]*}\"; __cc_lib_rest=\"${__cc_lib_rest#\"$__cc_lib_entry\"?}\"; case $((${#__cc_lib_rest} < __cc_lib_size)) in 0*) __cc_lib_drop=1; break;; esac; case \"$__cc_lib_entry\" in /*|'\"'\"'$ORIGIN'\"'\"'|'\"'\"'$ORIGIN/'\"'\"'*|'\"'\"'${ORIGIN}'\"'\"'|'\"'\"'${ORIGIN}/'\"'\"'*) __cc_lib_kept=\"${__cc_lib_kept:+${__cc_lib_kept}:}$__cc_lib_entry\";; *) __cc_lib_drop=1;; esac; done; case \"$__cc_lib_drop\" in '\"'\"''\"'\"') ;; *) ( LD_LIBRARY_PATH= ) 2>/dev/null && LD_LIBRARY_PATH=\"${__cc_lib_kept:-/dev/null/none}\";; esac; unset -v __cc_lib_rest __cc_lib_kept __cc_lib_entry __cc_lib_size __cc_lib_drop;; esac' 2>/dev/null || :; } && eval 'sed -i '\"'\"'s/pgrep -f src.train >\\/dev\\/null \\&\\& echo/pgrep -f [s]rc.train >\\/dev\\/null \\&\\& echo/'\"'\"' scripts/spark_cv_split.sh && grep -n \"rc.train\" scripts/spark_cv_split.sh && bash -n scripts/spark_cv_split.sh && LOGS=results/review_v2/logs && nohup setsid scripts/run_cv_queue.sh A:4 C:4 >> $LOGS/cv_queue.log 2>&1 < /dev/null & sleep 3; tail -2 /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/logs/cv_queue.log' && pwd -P >| /tmp/claude-ff5a-cwd"
+    ],
+    "queues": [
+      "queue.pid (128192)",
+      "cv_queue.pid (154957)"
+    ],
+    "queue_alive": true,
     "log": [
-      "── queue.log",
-      "[2026-12-29 12:37:57] start arm=B seed=42",
-      "[2026-12-29 13:55:24] seed queue script stopped; B:42 keeps training; new order: B:42 -> CV folds -> C:1 B:1 (see order.log)",
-      "── cv_queue.log",
-      "[2026-12-29 13:53:54] waiting for the seed queue (pid 390715) to finish",
-      "[2026-12-29 13:55:24] stopped; restarted after B:42 via order.log",
       "── after_order.log",
       "[2026-12-29 14:14:32] waiting for review order script (pid 980237) to finish",
       "[2026-12-29 14:22:04] stopped; replaced by run_review_order_v2.sh (see order.log)",
       "── order.log",
-      "[2026-12-29 13:55:33] waiting for pid 390720 (B:42) to finish",
       "[2026-12-29 14:22:04] old waiters run_review_order.sh + run_after_order.sh stopped by user request; seeds now before CV (run_review_order_v2.sh)",
       "[2026-12-29 14:22:04] v2 order: waiting for pid 390720 (B:42) to finish",
       "[2026-12-29 15:15:10] v2 stopped: C:1 moved to Kaggle (Hasnat), lab order is now v3 (B:42 -> B:1 -> CV -> fallback)",
       "[2026-12-29 15:15:10] v3 order: waiting for pid 390720 (B:42) to finish",
-      "[2026-12-29 15:24:11] PAUSED by user: order v3 and B:42 stopped (resume with scripts/restart_after_reboot.sh)"
+      "[2026-12-29 15:24:11] PAUSED by user: order v3 and B:42 stopped (resume with scripts/restart_after_reboot.sh)",
+      "[2026-12-30 11:51:31] resume B:42 (CV split across 3 Sparks)",
+      "── queue.log",
+      "[2026-12-29 12:37:57] start arm=B seed=42",
+      "[2026-12-29 13:55:24] seed queue script stopped; B:42 keeps training; new order: B:42 -> CV folds -> C:1 B:1 (see order.log)",
+      "[2026-12-30 11:51:31] start arm=B seed=42",
+      "── cv_queue.log",
+      "[2026-12-29 13:53:54] waiting for the seed queue (pid 390715) to finish",
+      "[2026-12-29 13:55:24] stopped; restarted after B:42 via order.log",
+      "[2026-12-30 11:58:16] waiting for the seed queue (pid 128192) to finish"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
@@ -37,11 +45,11 @@
           "30"
         ],
         "batch": [
-          "815",
+          "595",
           "1027"
         ],
-        "eta_epoch": "2:46",
-        "updated": "2026-12-29T15:24:09+06:00"
+        "eta_epoch": "8:26",
+        "updated": "2026-12-30T12:00:00+06:00"
       }
     }
   }

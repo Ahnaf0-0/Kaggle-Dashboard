@@ -51,8 +51,8 @@
     "Orko": {
       "job": "B:1",
       "run": "B_aug_balanced_s1",
-      "finished": null,
-      "pulled": false,
+      "finished": "2026-12-30T11:45:35+06:00",
+      "pulled": true,
       "sessions": [
         {
           "pushed": "2026-12-29T15:21:56+06:00",
