@@ -1,13 +1,13 @@
 {
   "jobs": {
     "ahnaf": {
-      "job": "A:f2",
-      "run": "cv5_A_no_balance_f2_s42",
-      "finished": "2026-12-30T14:14:38+06:00",
+      "job": "B:42",
+      "run": "B_aug_balanced_s42",
+      "finished": null,
       "pulled": false,
       "sessions": [
         {
-          "pushed": "2026-12-30T14:12:28+06:00",
+          "pushed": "2026-12-30T15:36:49+06:00",
           "resume": false
         }
       ]

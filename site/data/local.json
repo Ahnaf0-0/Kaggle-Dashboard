@@ -1,24 +1,13 @@
 {
-  "updated": "2026-12-30T15:30:01+06:00",
+  "updated": "2026-12-30T15:45:01+06:00",
   "local": {
-    "training": [
-      ".venv/bin/python -m src.train --arm B --seed 42"
-    ],
-    "queues": [
-      "queue.pid (128192)"
-    ],
-    "queue_alive": true,
+    "training": [],
+    "queues": [],
+    "queue_alive": false,
     "log": [
       "── after_order.log",
       "[2026-12-29 14:14:32] waiting for review order script (pid 980237) to finish",
       "[2026-12-29 14:22:04] stopped; replaced by run_review_order_v2.sh (see order.log)",
-      "── order.log",
-      "[2026-12-29 14:22:04] old waiters run_review_order.sh + run_after_order.sh stopped by user request; seeds now before CV (run_review_order_v2.sh)",
-      "[2026-12-29 14:22:04] v2 order: waiting for pid 390720 (B:42) to finish",
-      "[2026-12-29 15:15:10] v2 stopped: C:1 moved to Kaggle (Hasnat), lab order is now v3 (B:42 -> B:1 -> CV -> fallback)",
-      "[2026-12-29 15:15:10] v3 order: waiting for pid 390720 (B:42) to finish",
-      "[2026-12-29 15:24:11] PAUSED by user: order v3 and B:42 stopped (resume with scripts/restart_after_reboot.sh)",
-      "[2026-12-30 11:51:31] resume B:42 (CV split across 3 Sparks)",
       "── queue.log",
       "[2026-12-29 12:37:57] start arm=B seed=42",
       "[2026-12-29 13:55:24] seed queue script stopped; B:42 keeps training; new order: B:42 -> CV folds -> C:1 B:1 (see order.log)",
@@ -29,28 +18,35 @@
       "[2026-12-30 11:58:16] waiting for the seed queue (pid 128192) to finish",
       "[2026-12-30 14:12:40] A:4 moved to Kaggle (Niloy); local CV queue is now C:4 only",
       "[2026-12-30 14:12:40] waiting for the seed queue (pid 128192) to finish",
-      "[2026-12-30 15:26:25] C:4 moved to Kaggle (Orko); local CV queue stopped (PC off after 16:00)"
+      "[2026-12-30 15:26:25] C:4 moved to Kaggle (Orko); local CV queue stopped (PC off after 16:00)",
+      "── order.log",
+      "[2026-12-29 15:15:10] v3 order: waiting for pid 390720 (B:42) to finish",
+      "[2026-12-29 15:24:11] PAUSED by user: order v3 and B:42 stopped (resume with scripts/restart_after_reboot.sh)",
+      "[2026-12-30 11:51:31] resume B:42 (CV split across 3 Sparks)",
+      "Terminated",
+      "[2026-12-30 15:33:43] B:42 finished",
+      "[2026-12-30 15:33:56] B:42 stopped after epoch 26 (PC off after 16:00); continues on Kaggle (ahnaf)"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
       "done": false,
       "csv": {
-        "epoch": 25,
-        "top1": "0.8682",
-        "val_loss": "0.61862",
-        "best_top1": 0.8682
+        "epoch": 26,
+        "top1": "0.8692",
+        "val_loss": "0.62202",
+        "best_top1": 0.8692
       },
       "live": {
         "epoch": [
-          "26",
+          "27",
           "30"
         ],
         "batch": [
-          "852",
+          "13",
           "1027"
         ],
-        "eta_epoch": "3:36",
-        "updated": "2026-12-30T15:30:01+06:00"
+        "eta_epoch": "14:46",
+        "updated": "2026-12-30T15:33:43+06:00"
       }
     }
   }
