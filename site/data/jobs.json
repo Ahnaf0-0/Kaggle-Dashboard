@@ -39,8 +39,8 @@
     "Niloy": {
       "job": "A:4",
       "run": "A_no_balance_s4",
-      "finished": null,
-      "pulled": false,
+      "finished": "2026-12-31T15:40:24+06:00",
+      "pulled": true,
       "sessions": [
         {
           "pushed": "2026-12-31T13:19:36+06:00",
