@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T10:45:01+06:00",
+  "updated": "2026-12-31T11:00:01+06:00",
   "local": {
     "training": [],
     "queues": [],
@@ -26,7 +26,13 @@
       "Terminated",
       "[2026-12-30 15:33:43] B:42 finished",
       "[2026-12-30 15:33:56] B:42 stopped after epoch 26 (PC off after 16:00); continues on Kaggle (ahnaf)",
-      "── tta_seeds.log"
+      "── tta_seeds.log",
+      "B_aug_balanced_s2_tta_vflip val: acc 0.8697 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/B_aug_balanced_s2_tta_vflip__val.npz",
+      "B_aug_balanced_s2_tta_vflip test: acc 0.8841 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/B_aug_balanced_s2_tta_vflip__test.npz",
+      "B_aug_balanced_s42_tta_vflip val: acc 0.8697 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/B_aug_balanced_s42_tta_vflip__val.npz",
+      "B_aug_balanced_s42_tta_vflip test: acc 0.8771 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/B_aug_balanced_s42_tta_vflip__test.npz",
+      "C_class_balanced_s1_tta_vflip val: acc 0.8757 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/C_class_balanced_s1_tta_vflip__val.npz",
+      "C_class_balanced_s1_tta_vflip test: acc 0.8831 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/C_class_balanced_s1_tta_vflip__test.npz"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
