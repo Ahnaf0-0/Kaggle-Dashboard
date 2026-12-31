@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T10:30:01+06:00",
+  "updated": "2026-12-31T10:45:01+06:00",
   "local": {
     "training": [],
     "queues": [],
@@ -25,7 +25,8 @@
       "[2026-12-30 11:51:31] resume B:42 (CV split across 3 Sparks)",
       "Terminated",
       "[2026-12-30 15:33:43] B:42 finished",
-      "[2026-12-30 15:33:56] B:42 stopped after epoch 26 (PC off after 16:00); continues on Kaggle (ahnaf)"
+      "[2026-12-30 15:33:56] B:42 stopped after epoch 26 (PC off after 16:00); continues on Kaggle (ahnaf)",
+      "── tta_seeds.log"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
