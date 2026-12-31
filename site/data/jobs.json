@@ -3,7 +3,7 @@
     "ahnaf": {
       "job": "A:f3",
       "run": "cv5_A_no_balance_f3_s42",
-      "finished": null,
+      "finished": "2026-12-31T11:54:24+06:00",
       "pulled": false,
       "sessions": [
         {
@@ -47,7 +47,7 @@
     "Niloy": {
       "job": "A:f1",
       "run": "cv5_A_no_balance_f1_s42",
-      "finished": null,
+      "finished": "2026-12-31T11:51:41+06:00",
       "pulled": false,
       "sessions": [
         {
