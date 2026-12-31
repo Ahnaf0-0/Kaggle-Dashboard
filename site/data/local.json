@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T11:15:01+06:00",
+  "updated": "2026-12-31T11:30:01+06:00",
   "local": {
     "training": [],
     "queues": [],
@@ -34,7 +34,12 @@
       "C_class_balanced_s2_tta_vflip test: acc 0.8861 -> /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/predictions/C_class_balanced_s2_tta_vflip__test.npz",
       "results/review_v2/predictions/e1_class_balanced_30ep_tta_vflip__val.npz",
       "── final_all9_chain.log",
-      "[11:09:26] 1 ISIC 2018"
+      "final_all9 10            0.672                 0.184                  1.000            0.532       1.000      1.000    2.935",
+      "final_all9 20            0.810                 0.417                  1.000            0.405       1.000      0.944    2.798",
+      "final_all9 40            0.788                 0.452                  0.985            0.468       1.000      0.906    2.727",
+      "final_all9 80            0.826                 0.583                  1.000            0.443       0.939      0.907    2.560",
+      "Written to /home/aiub/HBOSS01/skin_lesion_yolo26/results/review_v2/external/ph2/recalibration",
+      "[11:18:38] 4 lesion"
     ],
     "current": {
       "run": "B_aug_balanced_s42",
