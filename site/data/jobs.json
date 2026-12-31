@@ -1,13 +1,13 @@
 {
   "jobs": {
     "ahnaf": {
-      "job": "B:42",
-      "run": "B_aug_balanced_s42",
+      "job": "A:f3",
+      "run": "cv5_A_no_balance_f3_s42",
       "finished": null,
       "pulled": false,
       "sessions": [
         {
-          "pushed": "2026-12-30T15:36:49+06:00",
+          "pushed": "2026-12-31T10:25:53+06:00",
           "resume": false
         }
       ]
@@ -15,7 +15,7 @@
     "Ashiq": {
       "job": "C:f1",
       "run": "cv5_C_class_balanced_f1_s42",
-      "finished": null,
+      "finished": "2026-12-31T10:15:55+06:00",
       "pulled": false,
       "sessions": [
         {
@@ -31,7 +31,7 @@
     "Hasnat": {
       "job": "C:f3",
       "run": "cv5_C_class_balanced_f3_s42",
-      "finished": null,
+      "finished": "2026-12-31T10:17:19+06:00",
       "pulled": false,
       "sessions": [
         {
@@ -45,17 +45,13 @@
       ]
     },
     "Niloy": {
-      "job": "A:f4",
-      "run": "cv5_A_no_balance_f4_s42",
-      "finished": "2026-12-31T10:14:24+06:00",
+      "job": "A:f1",
+      "run": "cv5_A_no_balance_f1_s42",
+      "finished": null,
       "pulled": false,
       "sessions": [
         {
-          "pushed": "2026-12-30T14:12:14+06:00",
-          "resume": false
-        },
-        {
-          "pushed": "2026-12-30T15:17:47+06:00",
+          "pushed": "2026-12-31T10:25:50+06:00",
           "resume": false
         }
       ]
@@ -63,7 +59,7 @@
     "Orko": {
       "job": "C:f4",
       "run": "cv5_C_class_balanced_f4_s42",
-      "finished": null,
+      "finished": "2026-12-31T10:18:47+06:00",
       "pulled": false,
       "sessions": [
         {
